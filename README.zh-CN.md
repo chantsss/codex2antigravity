@@ -1,58 +1,80 @@
-# codex2antigravity
+<p align="right"><a href="README.md">English</a> · <strong>简体中文</strong></p>
 
-[English](README.md) · **简体中文**
+<p align="center">
+  <img src="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex2antigravity-banner.png" alt="codex2antigravity — 从 Codex 导入 Antigravity" width="860">
+</p>
 
-在 Mac 上把一条 Codex 对话或整个项目导入 Antigravity Desktop。导入后可以从原生历史打开对话，看到原来的用户提问和助手回答，直接接着聊。导入整个项目时，每条对话都有独立的历史记录。
+<p align="center">
+  <strong>在 Antigravity Desktop 里接着聊你的 Codex 对话。</strong><br>
+  在 Mac 上选一条会话，或导入整个项目。原来的问答可以直接从历史列表打开。
+</p>
 
-## 在 macOS 上安装
+<p align="center">
+  <a href="https://github.com/chantsss/codex2antigravity/releases/download/v0.3.1/codex2antigravity-macos-v0.3.1.tar.gz"><strong>下载 macOS 安装包 ↓</strong></a>
+  &nbsp;·&nbsp; <a href="#安装">安装步骤</a>
+  &nbsp;·&nbsp; <a href="https://github.com/chantsss/codex2antigravity/releases/tag/v0.3.1">v0.3.1 发布说明</a>
+</p>
 
-准备好 Antigravity Desktop、Python 3.11 或更新版本，以及用于安装插件的 Antigravity CLI（`agy`）。Apple silicon 上可由安装脚本获取 CLI。首次使用 Desktop 时，先打开应用并开始一次聊天，让它建立本机历史。实测环境为 **Apple silicon Mac 和 Antigravity Desktop 2.36.0**。Intel Mac 和其他 Desktop 版本尚未验证。 读取 `.zst` 格式的 Codex 压缩归档还需要安装 `zstd`。
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-preview.png">
+    <img src="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-demo.gif" alt="在插件里选中 Trail Atlas 项目，核对其中三条会话，再查看导入结果。" width="720">
+  </picture>
+</p>
+<p align="center"><em>用三条合成会话演示真实插件界面的操作流程。</em> · <a href="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-preview.png">查看静态图</a></p>
 
-1. 下载发布附件中的 macOS 插件包。发布页还提供 `SHA256SUMS` 供校验。[下载 codex2antigravity-macos-v0.3.1.tar.gz](https://github.com/chantsss/codex2antigravity/releases/download/v0.3.1/codex2antigravity-macos-v0.3.1.tar.gz) · [发布记录与校验值](https://github.com/chantsss/codex2antigravity/releases/latest)
-2. 解压，在 `codex2antigravity-macos-v0.3.1` 目录内打开终端，运行安装脚本。
+## 安装
 
-   ```sh
-   ./install.sh
-   ```
+准备好 **Antigravity Desktop** 和 **Python 3.11 或更新版本**。首次使用 Desktop 时，先打开应用并开始一次聊天，让它建立本机历史记录。
 
-   如果还没有 `agy`，Apple silicon 用户可以改用 `./install.sh --download-cli`，由脚本下载并校验指定版本的 CLI。
+下载上方的 macOS 安装包，在存放压缩包的目录里运行以下命令。Apple 芯片 Mac 上，安装脚本会优先使用已有的 Antigravity CLI（`agy`），缺少时会下载并校验指定版本。
 
-3. 在 Desktop 左侧栏展开 **Plugins（插件）**，点击 **导入 Codex 会话**。
+```sh
+tar -xzf codex2antigravity-macos-v0.3.1.tar.gz
+cd codex2antigravity-macos-v0.3.1
+./install.sh --download-cli
+```
 
-如果安装时 Desktop 已经打开，侧栏里暂时没有入口，可以打开 **Customizations → Installed → 导入 Codex 会话**，在插件详情的 **⋯** 菜单里点 **Disable**，再点 **Enable**。
+安装完成后，在 Desktop 左侧打开 **Plugins → 导入 Codex 会话**。
 
-### 从源码安装
+<details>
+<summary>从源码安装、使用已有 CLI 或校验下载</summary>
 
 ```sh
 git clone https://github.com/chantsss/codex2antigravity.git
 cd codex2antigravity
-./install.sh
+./install.sh --download-cli
 ```
 
-可用 `AGY_BIN` 指定已有的 CLI 路径，用 `PYTHON` 指定 Python 解释器。两者已装好时可以离线安装。
+如果已经安装 `agy`，直接运行 `./install.sh` 即可离线安装。可以用 `AGY_BIN` 指定 CLI 路径，用 `PYTHON` 指定解释器。如需核对安装包，把 `SHA256SUMS` 下载到压缩包所在目录，再运行 `shasum -a 256 -c SHA256SUMS`。[发布附件](https://github.com/chantsss/codex2antigravity/releases/tag/v0.3.1)
 
-## 导入一条会话
+</details>
 
-在 **会话** 页按标题、项目或会话 ID 搜索。选中后核对自动填好的标题和导入位置，点击 **导入**。按 **⌘K** 搜索标题，打开即可续聊。单条导入时，搜索结果有时会先于侧栏显示。
+## 第一次导入
 
-## 导入整个项目
+| 想迁移什么 | 在插件里怎么选 | 去哪里续聊 |
+| --- | --- | --- |
+| **一条会话** | 打开 **会话**，按标题、项目或 ID 搜索，选中后点 **导入**。 | 在 Desktop 按 **⌘K** 搜索会话标题，点开即可。 |
+| **整个项目** | 打开 **项目**，选中项目，核对会话列表和目标位置，点 **导入项目并刷新侧栏**。 | 在侧栏展开目标项目，每条会话都有独立入口。 |
 
-1. 在 **项目** 页选中 Codex 项目，核对会话数、归档数和目标位置。如果只有一个 Desktop 项目与源项目的文件夹集合完全匹配，插件会复用它。其他情况可新建同名项目。也可以手动改选目标。原有工作目录继续就地使用。
-2. 保存 Desktop 中的草稿，等正在运行的任务结束，再点 **导入项目并刷新侧栏**。如果侧栏索引缺少条目，插件会让 Desktop 正常退出，补齐索引后重新打开。索引已经齐全时，Desktop 会保持打开。
-3. 在侧栏展开目标项目，点一条会话就能继续。源端已归档的会话也会作为普通对话导入。回到 **项目** 页可以查看结果，或重试失败项。
+**导入整个项目前**，请先保存 Desktop 中的草稿，并等正在运行的任务结束。如果侧栏索引缺少条目，插件会正常退出并重新打开 Desktop，补齐索引。如果只有一个 Desktop 项目的文件夹完全匹配，插件会自动选中它。原来的项目文件仍在原处。
 
-如果旧版本曾提示会话「已存在」，但展开项目后是空的，可以选回同一项目和目标位置再次导入，补齐侧栏条目。
+## 哪些内容会保留？
 
-## 重复导入与隐私
+- **原来的问答。** 可见的用户和助手文字会按原来的角色、顺序导入。Codex 里已归档的会话会作为普通对话出现在 Desktop。附件、工具调用、内部推理和运行中的任务不在迁移范围内。
+- **导入后的续聊。** 同一条会话的文字、标题和目标位置都相同时，再次导入会复用已有记录，保留你在 Desktop 里新聊的内容。其中任何一项变化，都会生成一份独立记录。
+- **本机读写历史。** 导入在你的 Mac 上完成。之后发送新消息时，由 Antigravity 和你选择的模型服务处理这次请求。
 
-插件根据 Codex 会话、导入的文字、标题和目标位置识别一次导入。再次导入同一份内容会复用原来的 Desktop 会话，保留你后来在里面续聊的记录。源文字、标题或目标位置发生变化时，会产生独立的新记录。每次导入都由你手动发起。
+<details>
+<summary>常见问题与实测版本</summary>
 
-转换在本机读取 Codex 历史，写入 Antigravity 的本地历史。迁移范围是可见的用户和助手文字。工具调用、内部推理、附件及运行中的任务不随会话迁移。在 Desktop 里发送新消息时，对话由 Antigravity 和你选择的模型服务处理。
+- **侧栏里没有插件入口？** 打开 **Customizations → Installed → 导入 Codex 会话**，在 **⋯** 菜单里先点 **Disable**，再点 **Enable**。
+- **显示「已存在」，展开项目却是空的？** 选回同一项目和目标位置，再点一次 **导入项目并刷新侧栏**，即可尝试补齐条目。如果只有部分会话导入失败，回到 **项目** 页可以单独重试。
+- **会话保存在压缩归档里？** 读取 `.zst` 格式的 Codex 历史需要安装 `zstd`。
+- **实测环境为 Apple 芯片 Mac 和 Antigravity Desktop 2.36.0。** 从原生历史打开测试会话后，模型根据先前导入的回复正确回答了追问。另一次项目测试中，三条已有会话在重开一次后出现在侧栏，再次导入的新增数为零。Intel Mac 和其他 Desktop 版本尚未验证。
 
-## 实测结果
+</details>
 
-在 Desktop 2.36.0 中，从原生历史打开合成会话后，模型在追问中正确答出了先前导入的助手回复里的信息。在项目侧栏测试中，此前已导入的三条会话经过一次正常重开后，直接出现在展开的项目下。再次导入的结果为已存在 3 条、新增 0 条、失败 0 条，Desktop 保持运行。
+## 致谢
 
-## 致谢与许可
-
-这是独立的社区插件，基于 xhluca 以 MIT 许可证发布的会话转换项目开发，界面使用 Antigravity 的 MCP Apps 接口。项目与 OpenAI、Google 均无隶属关系。[上游 session-migrate](https://github.com/xhluca/session-migrate) · [Google MCP Apps 文档](https://antigravity.google/docs/mcp-apps/) · [MIT 许可证](LICENSE)
+这个独立社区插件基于 **xhluca/session-migrate** 的会话转换能力构建，界面使用 Antigravity MCP Apps 接口。[上游项目](https://github.com/xhluca/session-migrate) · [MCP Apps 文档](https://antigravity.google/docs/mcp-apps/) · [MIT 许可证](LICENSE)
