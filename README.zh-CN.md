@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/chantsss/codex2antigravity/releases/download/v0.3.1/codex2antigravity-macos-v0.3.1.tar.gz"><strong>下载 macOS 安装包 ↓</strong></a>
+  <a href="https://github.com/chantsss/codex2antigravity/releases/download/v0.3.1/codex2antigravity-macos-v0.3.1.tar.gz"><strong>下载 macOS 版 ↓</strong></a>
   &nbsp;·&nbsp; <a href="#安装">安装步骤</a>
-  &nbsp;·&nbsp; <a href="https://github.com/chantsss/codex2antigravity/releases/tag/v0.3.1">v0.3.1 发布说明</a>
+  &nbsp;·&nbsp; <a href="https://github.com/chantsss/codex2antigravity/releases/tag/v0.3.1">v0.3.1</a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
     <img src="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-demo.gif" alt="在插件里选中 Trail Atlas 项目，核对其中三条会话，再查看导入结果。" width="720">
   </picture>
 </p>
-<p align="center"><em>用三条合成会话演示真实插件界面的操作流程。</em> · <a href="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-preview.png">查看静态图</a></p>
+<p align="center"><em>真实插件界面，三条合成会话。</em> · <a href="https://raw.githubusercontent.com/chantsss/codex2antigravity/main/docs/assets/codex-import-preview.png">查看静态图</a></p>
 
 ## 安装
 
