@@ -1,5 +1,11 @@
 # Changelog
 
+## codex2antigravity v0.3.1
+
+First public macOS plugin release. Import a Codex chat or a local project into Antigravity Desktop, preserve existing conversations on repeat imports, and restore missing project sidebar entries. The release includes a standalone installation archive with English and Chinese instructions.
+
+## Upstream session-migrate history
+
 All notable changes to `session-migrate` are recorded
 here. Native format compatibility is documented separately in
 [`docs/format-compatibility.md`](docs/format-compatibility.md).

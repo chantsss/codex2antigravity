@@ -44,6 +44,8 @@ from session_migrate.conversion import (
     target_import_paths,
     write_artifact,
 )
+from session_migrate.desktop import write_desktop_handoff
+from session_migrate.desktop_import import import_desktop_conversation
 from session_migrate.discovery import locate_session, normalized_source_id
 from session_migrate.errors import SessionMigrateError
 from session_migrate.formats import antigravity
@@ -90,6 +92,27 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser.add_argument(
         "--json", action="store_true", help="print the structural summary as JSON"
     )
+
+    handoff = subparsers.add_parser(
+        "desktop-handoff", help="export conversation text for Antigravity Desktop"
+    )
+    handoff.add_argument("path", type=_expanded_path, help="source transcript or session export")
+    handoff.add_argument("--format", choices=tuple(AgentFormat), help="override source detection")
+    handoff.add_argument("--output", type=_expanded_path, required=True, help="new Markdown file")
+    handoff.add_argument("--open", action="store_true", help="open a reviewable draft on macOS")
+
+    desktop_import = subparsers.add_parser(
+        "desktop-import", help="preview or install Codex messages in a disposable Desktop chat"
+    )
+    desktop_import.add_argument("path", type=_expanded_path, help="Codex rollout file")
+    desktop_import.add_argument(
+        "--slot", required=True, type=_expanded_path, help="Desktop chat DB"
+    )
+    desktop_import.add_argument(
+        "--placeholder", required=True, help="exact first and only user message in the new chat"
+    )
+    desktop_import.add_argument("--apply", action="store_true", help="install after Desktop exits")
+    desktop_import.add_argument("--backup", type=_expanded_path, help="new backup path for --apply")
 
     convert_parser = subparsers.add_parser("convert", help="convert a session file")
     convert_parser.add_argument(
@@ -387,6 +410,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "catalog":
             return _run_catalog(args)
+        if args.command == "desktop-import":
+            result = import_desktop_conversation(
+                load_session(args.path, AgentFormat.CODEX),
+                args.slot,
+                placeholder=args.placeholder,
+                apply=args.apply,
+                backup=args.backup,
+            )
+            print(json.dumps(result, indent=2))
+            return 0
+        if args.command == "desktop-handoff":
+            source_format = AgentFormat(args.format) if args.format else None
+            session = load_session(args.path, source_format)
+            result = write_desktop_handoff(session, args.output, open_draft=args.open)
+            print(json.dumps(result, indent=2))
+            return 0
         if args.command == "inspect":
             source_format = AgentFormat(args.format) if args.format else None
             result = inspect_session(args.path, source_format=source_format)

@@ -1,17 +1,21 @@
 # Antigravity CLI session format
 
-`session-migrate` supports two exact Linux x86_64 Antigravity CLI builds through
-a clean-room adapter:
+`session-migrate` supports these exact Antigravity CLI executables through
+a clean-room adapter.
 
 | CLI | Executable bytes | Executable SHA-256 |
 | --- | --- | --- |
-| `agy 1.4.12` (default target) | `234,144,144` | `1edfb30477447825f0aaa05fd9a91d82f9adf26686f41cd4f5c70b90abe383e8` |
-| `agy 1.1.16` | `205,545,512` | `b233e6a4f38564a06a0d3220aa79f6a7c8f11da2b85fc8f0957f8a14d46e6cc9` |
+| 1.5.19, macOS arm64 | `229,574,304` | `757cf6cc4e88ca128a797d8275991537af0cc7943fbefc1c207332d32aabf0f7` |
+| 1.4.12, macOS arm64 | `197,589,952` | `34423fc9b0af3841e7646aa72a2d40ffeab8218b22d1cb99eac7355f9eba31e3` |
+| 1.4.12, Linux x86_64 | `234,144,144` | `1edfb30477447825f0aaa05fd9a91d82f9adf26686f41cd4f5c70b90abe383e8` |
+| 1.1.16, Linux x86_64 | `205,545,512` | `b233e6a4f38564a06a0d3220aa79f6a7c8f11da2b85fc8f0957f8a14d46e6cc9` |
 
 The conversation store remains
 `~/.gemini/antigravity-cli/conversations/<uuid>.db` and the picker index is
-`~/.gemini/antigravity-cli/conversation_summaries.db`. Version 1.4.12 also needs
-registration in `jetbox_summaries_proto.pb` for reliable cold discovery.
+`~/.gemini/antigravity-cli/conversation_summaries.db`. Versions 1.4.12 and 1.5.19
+also use `jetbox_summaries_proto.pb` for cold discovery. Version 1.5.19
+requires SQLite `user_version=1` in the conversation database. See the
+[macOS setup and validation](macos.md) for reproducible native tests.
 
 Automatic installation checks executable size, digest, and version before
 touching the store. Import and transfer detect the authenticated build and record

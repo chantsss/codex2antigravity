@@ -21,6 +21,11 @@ case "$client" in
     tests=(
       tests/test_antigravity_native.py::test_exact_antigravity_loads_adapter_database_and_continues_offline
     )
+    if [[ "$(uname -s)" == Darwin ]]; then
+      build=1.5.19
+      if [[ "$client" == antigravity-legacy ]]; then build=1.4.12; fi
+      tests+=("tests/test_antigravity_macos_route.py::test_codex_transfer_resumes_same_conversation_on_macos[$build]")
+    fi
     ;;
   claude)
     tests=(
@@ -142,7 +147,7 @@ case "$client" in
     ;;
 esac
 
-report_file="$(mktemp "${TMPDIR:-/tmp}/session-migrate-native-junit.XXXXXX.xml")"
+report_file="$(mktemp "${TMPDIR:-/tmp}/session-migrate-native-junit.XXXXXX")"
 trap 'rm -f -- "$report_file"' EXIT
 uv run pytest -q --junitxml="$report_file" "${tests[@]}"
 uv run python scripts/assert_junit_no_skips.py "$report_file"

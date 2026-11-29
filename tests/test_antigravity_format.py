@@ -429,12 +429,52 @@ def test_exact_binary_gate_rejects_unpinned_executable(tmp_path: Path) -> None:
         antigravity.verify_pinned_cli(executable)
 
 
-@pytest.mark.parametrize("version", antigravity.SUPPORTED_ANTIGRAVITY_BUILDS)
+@pytest.mark.parametrize(("version", "expected"), [("1.1.16", 0), ("1.4.12", 0), ("1.5.19", 1)])
+def test_serializes_sqlite_user_version_for_target(
+    tmp_path: Path, version: str, expected: int
+) -> None:
+    data, _ = antigravity.serialize(
+        portable_session(tmp_path), session_id=TARGET_ID, cwd=tmp_path, cli_version=version
+    )
+    database = tmp_path / "checked.db"
+    database.write_bytes(data)
+    with sqlite3.connect(database) as db:
+        assert db.execute("PRAGMA user_version").fetchone() == (expected,)
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_install_rejects_unresumable_sqlite_version_before_creating_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dry_run: bool
+) -> None:
+    target_home = tmp_path / "target"
+    monkeypatch.setattr(
+        antigravity, "_verified_cli", lambda *args, **kwargs: (Path("agy"), "1.5.19")
+    )
+    with pytest.raises(SessionMigrateError, match="user_version 1"):
+        antigravity.install_database(
+            serialized(tmp_path),
+            session_id=TARGET_ID,
+            cwd=tmp_path,
+            timestamp="2026-08-20T12:00:00Z",
+            title="Older export",
+            target_home=target_home,
+            dry_run=dry_run,
+        )
+    assert not target_home.exists()
+
+
+EXACT_BUILDS = [
+    (version, size, digest)
+    for version, builds in antigravity.SUPPORTED_ANTIGRAVITY_BUILDS.items()
+    for size, digest in builds
+]
+
+
+@pytest.mark.parametrize("version,size,digest", EXACT_BUILDS)
 def test_exact_binary_version_probe_cannot_enable_self_update(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str, size: int, digest: str
 ) -> None:
     executable = tmp_path / "agy"
-    size, digest = antigravity.SUPPORTED_ANTIGRAVITY_BUILDS[version]
     with executable.open("wb") as stream:
         stream.truncate(size)
     os.chmod(executable, 0o700)
@@ -455,12 +495,11 @@ def test_exact_binary_version_probe_cannot_enable_self_update(
     assert antigravity.detect_cli_version(executable) == version
 
 
-@pytest.mark.parametrize("version", antigravity.SUPPORTED_ANTIGRAVITY_BUILDS)
+@pytest.mark.parametrize("size", [size for _, size, _ in EXACT_BUILDS])
 def test_exact_binary_gate_rejects_tampering_before_execution(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, size: int
 ) -> None:
     executable = tmp_path / "agy"
-    size, _ = antigravity.SUPPORTED_ANTIGRAVITY_BUILDS[version]
     with executable.open("wb") as stream:
         stream.truncate(size)
     monkeypatch.setattr(antigravity, "_stream_sha256", lambda *args, **kwargs: "0" * 64)

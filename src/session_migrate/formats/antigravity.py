@@ -3,8 +3,8 @@
 This module is a clean-room implementation of the small, observed wire subset
 needed to move portable conversation history.  It does not contain generated
 protobuf code, vendor descriptors, or copied vendor source.  Both the SQLite
-schema and every protobuf field used here are checked against the exact Linux
-x86_64 builds identified below; automatic installation fails for other binaries.
+schema and protobuf subset are tested against the exact builds identified
+below. Automatic installation rejects other executable contents.
 
 The target writer intentionally emits only user messages, assistant messages,
 and the render-proven generic tool trajectory.  Private thinking text, system
@@ -44,14 +44,14 @@ PINNED_ANTIGRAVITY_LINUX_X86_64_SHA256 = (
 )
 PINNED_ANTIGRAVITY_LINUX_X86_64_SIZE = 234_144_144
 SUPPORTED_ANTIGRAVITY_BUILDS = {
-    "1.1.16": (
-        205_545_512,
-        "b233e6a4f38564a06a0d3220aa79f6a7c8f11da2b85fc8f0957f8a14d46e6cc9",
-    ),
+    "1.1.16": ((205_545_512, "b233e6a4f38564a06a0d3220aa79f6a7c8f11da2b85fc8f0957f8a14d46e6cc9"),),
     PINNED_ANTIGRAVITY_VERSION: (
-        PINNED_ANTIGRAVITY_LINUX_X86_64_SIZE,
-        PINNED_ANTIGRAVITY_LINUX_X86_64_SHA256,
+        (PINNED_ANTIGRAVITY_LINUX_X86_64_SIZE, PINNED_ANTIGRAVITY_LINUX_X86_64_SHA256),
+        # Google darwin-arm release 1.4.12-4768735748292608.
+        (197_589_952, "34423fc9b0af3841e7646aa72a2d40ffeab8218b22d1cb99eac7355f9eba31e3"),
     ),
+    # Google darwin-arm release 1.5.19-4821414830800896.
+    "1.5.19": ((229_574_304, "757cf6cc4e88ca128a797d8275991537af0cc7943fbefc1c207332d32aabf0f7"),),
 }
 
 MAX_NATIVE_BYTES = 256 * 1024 * 1024
@@ -229,17 +229,16 @@ def serialize(
     model: str | None = None,
     timestamp: str | None = None,
     trajectory_id: str | None = None,
+    desktop_display: bool = False,
 ) -> tuple[bytes, dict[str, int]]:
     """Create a new independent Antigravity conversation database.
 
-    ``cli_version`` is metadata for the conversion manifest.  The encoded
-    schema remains the observed 1.1.16 subset with native tool-call linkage,
-    validated in both supported builds. Installation enforces version and digest.
+    The trajectory uses the observed 1.1.16 subset with native tool-call
+    linkage. The SQLite application version depends on the target CLI.
     """
 
-    # The minimal trajectory has no stable model/version metadata field.  The
-    # orchestrator records both values in its external manifest.
-    del cli_version, model
+    # The minimal trajectory has no stable model metadata field.
+    del model
     _require_uuid4(session_id, "Antigravity conversation ID")
     target_trajectory_id = trajectory_id or str(uuid.uuid4())
     _require_uuid4(target_trajectory_id, "Antigravity trajectory ID")
@@ -252,6 +251,7 @@ def serialize(
     pending_calls: list[tuple[str | None, str, str, Any]] = []
     seen_call_ids: Counter[str] = Counter()
     generated_call_number = 0
+    execution_id = str(uuid.uuid4()) if desktop_display else ""
 
     def append_step(
         step_type: int, status: int, native_payload: bytes, *, metadata: bytes | None = None
@@ -269,15 +269,31 @@ def serialize(
 
     for event in session.events:
         event_timestamp = _event_timestamp(event, started_at, dropped)
-        del event_timestamp  # Per-step times are optional in the proven minimal schema.
+        display_metadata = None
+        if desktop_display and event.kind == EventKind.MESSAGE and event.text:
+            if event.role == Role.USER:
+                execution_id = str(uuid.uuid4())
+            source = 4 if event.role == Role.USER else 2
+            display_metadata = (
+                _field_bytes(1, _timestamp_proto(event_timestamp, with_nanos=True))
+                + _field_varint(3, source)
+                + _field_text(12, execution_id)
+            )
         if event.kind == EventKind.MESSAGE and event.role == Role.USER:
             if event.text:
-                append_step(STEP_TYPE_USER_INPUT, STEP_STATUS_DONE, _field_text(2, event.text))
+                user = _field_text(2, event.text)
+                if desktop_display:
+                    user += _field_bytes(3, _field_text(1, event.text))
+                append_step(STEP_TYPE_USER_INPUT, STEP_STATUS_DONE, user, metadata=display_metadata)
             continue
         if event.kind == EventKind.MESSAGE and event.role == Role.ASSISTANT:
             if event.text:
                 planner = _field_text(1, event.text) + _field_text(6, str(uuid.uuid4()))
-                append_step(STEP_TYPE_PLANNER_RESPONSE, STEP_STATUS_DONE, planner)
+                if desktop_display:
+                    planner += _field_text(8, event.text)
+                append_step(
+                    STEP_TYPE_PLANNER_RESPONSE, STEP_STATUS_DONE, planner, metadata=display_metadata
+                )
             continue
         if event.kind == EventKind.TOOL_CALL:
             generated_call_number += 1
@@ -398,6 +414,7 @@ def serialize(
         trajectory_id=target_trajectory_id,
         started_at=started_at,
         cwd=cwd,
+        cli_version=cli_version,
     )
     validate_native_bytes(data, session_id)
     return data, dict(sorted(dropped.items()))
@@ -531,17 +548,18 @@ def _verified_cli(
     if not stat.S_ISREG(info.st_mode):
         raise SessionMigrateError("Antigravity CLI executable is not a regular file")
     candidates = {
-        version: digest
-        for version, (size, digest) in SUPPORTED_ANTIGRAVITY_BUILDS.items()
+        digest: version
+        for version, builds in SUPPORTED_ANTIGRAVITY_BUILDS.items()
+        for size, digest in builds
         if size == info.st_size
     }
     if not candidates:
         raise SessionMigrateError(
             "Antigravity CLI binary mismatch: automatic import requires an exact "
-            "Linux x86_64 build of " + ", ".join(SUPPORTED_ANTIGRAVITY_BUILDS)
+            "tested build of " + ", ".join(SUPPORTED_ANTIGRAVITY_BUILDS)
         )
     digest = _stream_sha256(path, maximum=info.st_size)
-    version = next((version for version, value in candidates.items() if value == digest), None)
+    version = candidates.get(digest)
     if version is None:
         raise SessionMigrateError(
             "Antigravity CLI binary digest mismatch; refusing private-store installation"
@@ -607,6 +625,10 @@ def install_database(
 
     validate_native_bytes(data, session_id)
     _, build_version = _verified_cli(target_cli, environ=environ, expected_version=cli_version)
+    # 1.5.19 starts a fresh conversation if the SQLite header's user_version
+    # field is zero, even when the database and its picker entry are valid.
+    if build_version == "1.5.19" and int.from_bytes(data[60:64], "big") != 1:
+        raise SessionMigrateError("Antigravity CLI 1.5.19 requires SQLite user_version 1")
     root = _absolute_no_follow(target_home)
     conversation_path = root / session_relative_path(session_id)
     summaries_path = root / "conversation_summaries.db"
@@ -639,9 +661,10 @@ def install_database(
         last_user_input_index=summary[17],
     )
     cache_path = root / "jetbox_summaries_proto.pb"
+    uses_summary_cache = build_version in {"1.4.12", "1.5.19"}
 
     if dry_run:
-        if build_version == "1.4.12":
+        if uses_summary_cache:
             cache_data, _ = _summary_cache_snapshot(cache_path)
             _validate_summary_cache(cache_data or b"", session_id)
         if os.path.lexists(conversation_path):
@@ -672,7 +695,7 @@ def install_database(
 
     _ensure_private_directory(root)
     _ensure_private_directory(conversation_path.parent)
-    _ensure_summary_database(summaries_path, current=build_version == "1.4.12")
+    _ensure_summary_database(summaries_path, current=uses_summary_cache)
     created_identity: tuple[int, int] | None = None
     conversation_guard: int | None = None
     summary_guard: int | None = None
@@ -717,7 +740,7 @@ def install_database(
                 raise SessionMigrateError("Antigravity install paths changed during transaction")
             cache_update = (
                 _published_summary_cache(cache_path, session_id, summary_proto)
-                if build_version == "1.4.12"
+                if uses_summary_cache
                 else nullcontext()
             )
             with cache_update:
@@ -741,12 +764,15 @@ def _build_database(
     trajectory_id: str,
     started_at: str,
     cwd: Path | None = None,
+    cli_version: str = PINNED_ANTIGRAVITY_VERSION,
 ) -> bytes:
     with tempfile.TemporaryDirectory(prefix="session-migrate-antigravity-build-") as directory:
         path = Path(directory) / "conversation.db"
         try:
             with sqlite3.connect(path) as db:
                 db.execute("PRAGMA journal_mode=DELETE")
+                if cli_version == "1.5.19":
+                    db.execute("PRAGMA user_version=1")
                 db.executescript(
                     """
                     CREATE TABLE trajectory_meta (
@@ -1022,7 +1048,7 @@ def _validate_trajectory_metadata(
     if seconds is None or nanos >= 1_000_000_000:
         raise SessionMigrateError("Antigravity trajectory timestamp is invalid")
     try:
-        value = datetime.fromtimestamp(seconds + nanos / 1_000_000_000, tz=UTC)
+        value = _datetime_from_wire_timestamp(seconds, nanos)
     except (OverflowError, OSError, ValueError) as exc:
         raise SessionMigrateError(
             "Antigravity trajectory timestamp is outside supported range"
@@ -1336,11 +1362,7 @@ def _step_timestamp(metadata: bytes | None) -> str | None:
     if seconds is None or nanos >= 1_000_000_000:
         return None
     try:
-        return (
-            datetime.fromtimestamp(seconds + nanos / 1_000_000_000, tz=UTC)
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
+        return _datetime_from_wire_timestamp(seconds, nanos).isoformat().replace("+00:00", "Z")
     except (OverflowError, OSError, ValueError):
         return None
 
@@ -1606,6 +1628,22 @@ def _parse_timestamp(value: str) -> datetime:
     return parsed
 
 
+def _timestamp_proto(value: str, *, with_nanos: bool = False) -> bytes:
+    stamp = _parse_timestamp(value)
+    # Protobuf Timestamp.seconds is a signed int64 encoded as a varint.
+    seconds = int(stamp.replace(microsecond=0).timestamp())
+    encoded = _field_varint(1, seconds % (1 << 64))
+    if with_nanos and stamp.microsecond:
+        encoded += _field_varint(2, stamp.microsecond * 1000)
+    return encoded
+
+
+def _datetime_from_wire_timestamp(seconds: int, nanos: int) -> datetime:
+    if seconds >= 1 << 63:
+        seconds -= 1 << 64
+    return datetime.fromtimestamp(seconds + nanos / 1_000_000_000, tz=UTC)
+
+
 def _utc_now() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
 
@@ -1647,9 +1685,8 @@ def _summary_values(
 
 
 def _trajectory_metadata(conversation_id: str, timestamp: str, cwd: Path | None) -> bytes:
-    seconds = int(_parse_timestamp(timestamp).timestamp())
     metadata = (
-        _field_bytes(2, _field_varint(1, seconds))
+        _field_bytes(2, _timestamp_proto(timestamp))
         + _field_text(6, conversation_id)
         + _field_text(18, PROJECT_ID)
     )
@@ -1671,9 +1708,9 @@ def _summary_proto(
 ) -> bytes:
     """Encode the observed picker subset needed for 1.4.12 cold discovery."""
 
-    modified = _field_varint(1, int(_parse_timestamp(timestamp).timestamp()))
+    modified = _timestamp_proto(timestamp)
     started_at = parsed.started_at or timestamp
-    created = _field_varint(1, int(_parse_timestamp(started_at).timestamp()))
+    created = _timestamp_proto(started_at)
     return (
         _field_text(1, title)
         + _field_varint(2, parsed.raw_record_count)

@@ -37,6 +37,7 @@ classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",
   "Intended Audience :: Developers",
+  "Operating System :: MacOS :: MacOS X",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
@@ -47,10 +48,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://session-migrate.github.io/"
-Repository = "https://github.com/xhluca/session-migrate"
-Documentation = "https://github.com/xhluca/session-migrate/tree/main/docs"
-Issues = "https://github.com/xhluca/session-migrate/issues"
+Homepage = "https://github.com/chantsss/codex2antigravity"
+Repository = "https://github.com/chantsss/codex2antigravity"
+Documentation = "https://github.com/chantsss/codex2antigravity/tree/main/docs"
+Issues = "https://github.com/chantsss/codex2antigravity/issues"
 
 [project.scripts]
 session-migrate = "session_migrate.cli:main"

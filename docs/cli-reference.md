@@ -8,6 +8,8 @@ for the same executable.
 ```text
 session-migrate inspect PATH [--format FORMAT] [--json]
 session-migrate convert PATH --to TARGET --output PATH [OPTIONS]
+session-migrate desktop-handoff PATH --output FILE.md [--format FORMAT] [--open]
+session-migrate desktop-import CODEX_ROLLOUT --slot DESKTOP_UUID.db --placeholder TEXT [--apply --backup NEW_FILE]
 session-migrate import PATH --to TARGET [--home PATH] [--dry-run] [OPTIONS]
 session-migrate transfer SOURCE_ID --from FORMAT --to TARGET [OPTIONS]
 session-migrate transfer --catalog-id ID --to TARGET [OPTIONS]
@@ -159,10 +161,24 @@ installed CLI unless explicitly overridden: legacy `1.17.20` or the `2.0.x`
 family. Conversion without native import defaults to legacy; use
 `--target-cli-version 2.0.22` for a v2 bundle. Other native schema series fail
 closed. See [OpenCode v2](opencode-v2.md) for exact validation scope. Kilo,
-Antigravity installation accepts the exact Linux x86_64 1.1.16 and 1.4.12 builds
+Antigravity installation accepts exact Linux x86_64 1.1.16 and 1.4.12 builds
+and macOS arm64 1.4.12 and 1.5.19 builds
 and detects the installed version for the manifest. An explicit metadata version
 must match the authenticated executable. Cursor and Hermes require their exact
 pinned versions.
+
+`desktop-handoff` writes user and assistant text to a new local Markdown
+file. On a Mac, `--open` requests an editable Antigravity Desktop draft with
+the exported path. See [macOS setup](macos.md) for examples and scope.
+
+`desktop-import` targets an existing SQLite conversation in the standalone
+Desktop app. Create a disposable conversation with one unique user message
+and pass that exact message as `--placeholder`. A preview checks the native
+format, verifies the slot identity and stages Codex user/assistant text in a
+temporary copy. Applying requires Desktop to have exited and a new backup
+path. It copies the original slot to the backup and updates the existing
+slot in a transaction. The slot retains its Desktop conversation ID, title
+and project binding. Attachments, tools and reasoning are outside this import.
 
 ## Home resolution
 

@@ -124,6 +124,7 @@ def test_exact_antigravity_loads_adapter_database_and_continues_offline(
         session_id=TARGET_ID,
         trajectory_id=TRAJECTORY_ID,
         cwd=workspace,
+        cli_version=build_version,
         timestamp=source.started_at,
     )
     assert dropped == {"thinking:private": 1}
@@ -215,7 +216,11 @@ def test_exact_antigravity_loads_adapter_database_and_continues_offline(
         ).fetchall()
     second_id = "77777777-8888-4999-8aaa-cccccccccccc"
     second_data, second_dropped = antigravity.serialize(
-        source, session_id=second_id, cwd=workspace, timestamp=source.started_at
+        source,
+        session_id=second_id,
+        cwd=workspace,
+        timestamp=source.started_at,
+        cli_version=build_version,
     )
     assert second_dropped == dropped
     for dry_run in (True, False):

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the exact Linux x86_64 clients used by the credential-free native CI gate.
+# Install the exact clients used by the credential-free native CI gate.
 
 set -euo pipefail
 
@@ -10,6 +10,21 @@ install_all=0
 if [[ $# -eq 0 ]]; then
   install_all=1
 fi
+host="$(uname -s)/$(uname -m)"
+if [[ "$host" == Darwin/* ]]; then
+  if [[ "$host" != Darwin/arm64 ]]; then
+    printf 'Native macOS fixtures require Apple silicon.\n' >&2
+    exit 2
+  fi
+  for client in "$@"; do
+    case "$client" in
+      antigravity|antigravity-legacy) ;;
+      *) printf 'Unsupported native client on macOS: %s\n' "$client" >&2; exit 2 ;;
+    esac
+  done
+  if [[ $# -eq 0 ]]; then requested=" antigravity antigravity-legacy "; fi
+  install_all=0
+fi
 mkdir -p "$native_root"
 native_root="$(cd "$native_root" && pwd)"
 env_file="$native_root/session-migrate-native.env"
@@ -17,7 +32,7 @@ env_file="$native_root/session-migrate-native.env"
 
 record() {
   local name="$1" value="$2"
-  printf '%s=%s\n' "$name" "$value" >>"$env_file"
+  printf '%s=%q\n' "$name" "$value" >>"$env_file"
   if [[ -n "${GITHUB_ENV:-}" ]]; then
     printf '%s=%s\n' "$name" "$value" >>"$GITHUB_ENV"
   fi
@@ -25,7 +40,11 @@ record() {
 
 verify() {
   local expected="$1" path="$2"
-  printf '%s  %s\n' "$expected" "$path" | sha256sum --check --status
+  if [[ "$host" == Darwin/* ]]; then
+    printf '%s  %s\n' "$expected" "$path" | shasum -a 256 --check --status
+  else
+    printf '%s  %s\n' "$expected" "$path" | sha256sum --check --status
+  fi
 }
 
 download() {
@@ -94,13 +113,28 @@ for antigravity_client in antigravity antigravity-legacy; do
   if ! want "$antigravity_client"; then
     continue
   fi
-  case "$antigravity_client" in
-    antigravity)
+  antigravity_asset='linux-x64/cli_linux_x64.tar.gz'
+  case "$host:$antigravity_client" in
+    Darwin/arm64:antigravity)
+      antigravity_directory="$native_root/antigravity"
+      "$(dirname "$0")/download-antigravity-cli-macos.sh" "$antigravity_directory"
+      chmod 0555 "$antigravity_directory"
+      record SESSION_MIGRATE_ANTIGRAVITY_BIN "$antigravity_directory/antigravity"
+      continue
+      ;;
+    Darwin/arm64:antigravity-legacy)
+      antigravity_release='1.4.12-4768735748292608'
+      antigravity_asset='darwin-arm/cli_mac_arm64.tar.gz'
+      antigravity_archive_sha512='e858cfc02fb5bb500a760643da270accd2847aa986b7e2973da97ad1928b99d62f62bad28c039e25b65e1ca073d27b2f30b13ed0919d0329774eb1e0ee5b4748'
+      antigravity_digest='34423fc9b0af3841e7646aa72a2d40ffeab8218b22d1cb99eac7355f9eba31e3'
+      antigravity_variable=SESSION_MIGRATE_ANTIGRAVITY_LEGACY_BIN
+      ;;
+    *:antigravity)
       antigravity_release='1.4.12-4768735748292608'
       antigravity_digest='1edfb30477447825f0aaa05fd9a91d82f9adf26686f41cd4f5c70b90abe383e8'
       antigravity_variable=SESSION_MIGRATE_ANTIGRAVITY_BIN
       ;;
-    antigravity-legacy)
+    *:antigravity-legacy)
       antigravity_release='1.1.16-6607970839166976'
       antigravity_digest='b233e6a4f38564a06a0d3220aa79f6a7c8f11da2b85fc8f0957f8a14d46e6cc9'
       antigravity_variable=SESSION_MIGRATE_ANTIGRAVITY_LEGACY_BIN
@@ -110,7 +144,10 @@ for antigravity_client in antigravity antigravity-legacy; do
   antigravity_archive="$antigravity_directory/antigravity.tar.gz"
   mkdir -p "$(dirname "$antigravity_archive")"
   curl --fail --location --silent --show-error --retry 3 --output "$antigravity_archive" \
-    "https://storage.googleapis.com/antigravity-public/antigravity-cli/$antigravity_release/linux-x64/cli_linux_x64.tar.gz"
+    "https://storage.googleapis.com/antigravity-public/antigravity-cli/$antigravity_release/$antigravity_asset"
+  if [[ "$host" == Darwin/arm64 ]]; then
+    printf '%s  %s\n' "$antigravity_archive_sha512" "$antigravity_archive" | shasum -a 512 --check --status
+  fi
   tar -xzf "$antigravity_archive" -C "$antigravity_directory"
   verify "$antigravity_digest" "$antigravity_directory/antigravity"
   # Version 1.1.16 may replace its own executable even for ``--version``.
